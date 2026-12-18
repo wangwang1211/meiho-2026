@@ -34,8 +34,6 @@
             color: #1e293b;
             font-family: 'Noto Sans TC', 'Inter', sans-serif;
         }
-
-        /* 簽名板樣式 */
         .signature-pad {
             border: 1.5px dashed #94a3b8;
             border-radius: 0.5rem;
@@ -43,8 +41,6 @@
             cursor: crosshair;
             touch-action: none;
         }
-
-        /* Toast 通知動畫 */
         @keyframes slideIn {
             from { transform: translateY(100%); opacity: 0; }
             to { transform: translateY(0); opacity: 1; }
@@ -52,8 +48,6 @@
         .toast-enter {
             animation: slideIn 0.25s ease-out forwards;
         }
-
-        /* A4 二聯單預覽與列印樣式 */
         .print-sheet {
             background: white;
             width: 100%;
@@ -63,19 +57,16 @@
             border-radius: 8px;
             overflow: hidden;
         }
-
         .slip-container {
             padding: 12mm 12mm 8mm 12mm;
             box-sizing: border-box;
         }
-
         .cut-line {
             border-top: 1.5px dashed #64748b;
             position: relative;
             margin: 0 8mm;
             text-align: center;
         }
-
         .cut-line span {
             position: relative;
             top: -10px;
@@ -85,34 +76,26 @@
             color: #64748b;
             letter-spacing: 2px;
         }
-
         .slip-table {
             width: 100%;
             border-collapse: collapse;
             font-size: 11px;
             table-layout: fixed;
         }
-
         .slip-table th, .slip-table td {
             border: 1px solid #334155;
             padding: 4px 5px;
             vertical-align: middle;
             word-break: break-word;
         }
-
         .slip-table th {
             background-color: #f1f5f9;
             font-weight: 600;
             color: #1e293b;
             text-align: center;
         }
-
-        /* 專屬列印媒體查詢 */
         @media print {
-            @page {
-                size: A4 portrait;
-                margin: 0;
-            }
+            @page { size: A4 portrait; margin: 0; }
             body {
                 background: white !important;
                 margin: 0 !important;
@@ -120,17 +103,8 @@
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
-            .no-print {
-                display: none !important;
-            }
-            .print-only {
-                display: block !important;
-            }
-            main {
-                max-width: 100% !important;
-                padding: 0 !important;
-                margin: 0 !important;
-            }
+            .no-print { display: none !important; }
+            main { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
             .print-sheet {
                 box-shadow: none !important;
                 border-radius: 0 !important;
@@ -157,7 +131,7 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-    <!-- 頂部導覽列 (列印時隱藏) -->
+    <!-- 頂部導覽列 -->
     <header class="bg-primary text-white shadow-md no-print sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -169,7 +143,6 @@
                         <h1 class="text-lg sm:text-xl font-bold tracking-wide">美和科技大學 監視系統（NVR）</h1>
                         <div class="flex flex-wrap items-center gap-2 mt-0.5">
                             <p class="text-xs sm:text-sm text-slate-300">維修通報與完修管理系統</p>
-                            <!-- 雲端同步狀態燈號 -->
                             <span id="cloud-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/20 text-amber-200 border border-amber-400/30">
                                 <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                                 <span id="cloud-status-text">雲端連線中...</span>
@@ -177,7 +150,6 @@
                         </div>
                     </div>
                 </div>
-                <!-- 分頁切換按鈕 -->
                 <nav class="flex flex-wrap gap-2">
                     <button onclick="switchTab('create')" id="tab-btn-create" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 bg-white text-primary shadow-sm">
                         <i class="fa-solid fa-plus-circle"></i>
@@ -199,7 +171,7 @@
 
     <!-- 主要內容區 -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <!-- 雲端錯誤提示條 (離線或權限不足時顯示) -->
+        <!-- 雲端錯誤提示條 -->
         <div id="cloud-error-banner" class="hidden mb-4 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm flex items-start gap-3 no-print">
             <i class="fa-solid fa-cloud-exclamation text-red-600 text-lg mt-0.5"></i>
             <div class="flex-1">
@@ -207,17 +179,282 @@
                 <p id="cloud-error-msg" class="text-xs text-red-700 mt-1">請確認網路連線，或檢查 Firebase Console → Firestore Database → 安全性規則是否已允許讀寫（測試模式）。</p>
             </div>
         </div>
+
+        <!-- ========== 分頁 1：新增維修通報 ========== -->
+        <section id="tab-create" class="space-y-6 no-print">
+            <!-- 送出後快速操作提示 -->
+            <div id="post-submit-banner" class="hidden p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 text-emerald-800 text-sm">
+                    <i class="fa-solid fa-circle-check text-emerald-600 text-lg"></i>
+                    <span>通報單 <b id="last-submitted-id" class="font-mono"></b> 已成功儲存至雲端！</span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="copyLastLineMessage()" class="px-3 py-1.5 bg-[#06C755] text-white text-xs font-semibold rounded-lg hover:opacity-90 flex items-center gap-1.5">
+                        <i class="fa-brands fa-line"></i> 複製 LINE 叫修文字
+                    </button>
+                    <button type="button" onclick="previewLastTicketPrint()" class="px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-secondary flex items-center gap-1.5">
+                        <i class="fa-solid fa-print"></i> 預覽二聯單
+                    </button>
+                </div>
+            </div>
+
+            <form id="create-ticket-form" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-bold text-primary flex items-center gap-2">
+                            <i class="fa-solid fa-file-circle-plus"></i> 填寫監視系統異常維修通報單
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">送出後將即時同步至 Firebase 雲端，可供廠商回填完修與承辦驗收</p>
+                    </div>
+                    <button type="button" onclick="resetCreateForm()" class="px-3 py-1.5 text-xs text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-100">
+                        <i class="fa-solid fa-rotate-right mr-1"></i>清空重填
+                    </button>
+                </div>
+
+                <div class="p-6 space-y-6">
+                    <!-- 基本資料 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">通報單號（自動產生）</label>
+                            <input type="text" id="form-id" readonly class="w-full px-3 py-2 text-sm font-mono font-bold bg-slate-100 text-primary border border-slate-200 rounded-lg outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">通知日期 <span class="text-red-500">*</span></label>
+                            <input type="date" id="form-date" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">通報方式</label>
+                            <select id="form-method" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:border-primary outline-none">
+                                <option value="LINE">LINE 群組通知</option>
+                                <option value="電話">電話通知</option>
+                                <option value="書面">書面通報</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">緊急程度</label>
+                            <select id="form-urgency" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:border-primary outline-none">
+                                <option value="一般">一般</option>
+                                <option value="急件 24H">急件 (24H內處理)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">檢查人員姓名 <span class="text-red-500">*</span></label>
+                            <input type="text" id="form-inspector" required placeholder="請輸入巡檢人員姓名" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">聯絡人 / 分機</label>
+                            <input type="text" id="form-contact" placeholder="例：總務處 #1234" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none">
+                        </div>
+                    </div>
+
+                    <!-- 異常設備明細表 -->
+                    <div class="space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="text-sm font-bold text-primary flex items-center gap-1.5">
+                                <i class="fa-solid fa-video-slash text-red-500"></i> 異常設備明細（可跨棟別新增多筆）
+                            </label>
+                            <button type="button" onclick="addDetailRow()" class="px-3 py-1.5 bg-secondary text-white text-xs font-medium rounded-lg hover:bg-primary transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus"></i> 新增一筆設備
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-left border-collapse min-w-[760px]">
+                                <thead>
+                                    <tr class="bg-slate-100 text-slate-700 text-xs font-semibold border-b border-slate-200">
+                                        <th class="px-3 py-2.5 w-12 text-center">項次</th>
+                                        <th class="px-2 py-2.5 w-32">棟別</th>
+                                        <th class="px-2 py-2.5 w-36">NVR 主機（自由填寫）</th>
+                                        <th class="px-2 py-2.5 w-24">設備編號(支)</th>
+                                        <th class="px-2 py-2.5 w-40">設備名稱 / 地點</th>
+                                        <th class="px-2 py-2.5">異常狀況說明</th>
+                                        <th class="px-2 py-2.5 w-12 text-center">刪除</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="detail-rows-body" class="divide-y divide-slate-100 text-xs"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 整體備註 -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">整體通報備註（選填）</label>
+                        <textarea id="form-note" rows="2" placeholder="例：例行巡檢發現橘燈離線，煩請協助安排到校檢修..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-y"></textarea>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex justify-end gap-3">
+                    <button type="submit" class="px-6 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-secondary shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i> 送出並儲存至雲端
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- ========== 分頁 2：維修進度清單 ========== -->
+        <section id="tab-list" class="hidden space-y-5 no-print">
+            <!-- 統計儀表板 -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">全部通報單</p>
+                        <p id="stat-total" class="text-2xl font-bold text-primary mt-1">0</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-primary">
+                        <i class="fa-solid fa-layer-group"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-amber-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-amber-700 font-medium">待維修</p>
+                        <p id="stat-pending" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center text-amber-600">
+                        <i class="fa-solid fa-clock"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-sky-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-sky-700 font-medium">待驗收</p>
+                        <p id="stat-awaiting" class="text-2xl font-bold text-sky-600 mt-1">0</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-sky-50 flex items-center justify-center text-sky-600">
+                        <i class="fa-solid fa-clipboard-check"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-emerald-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-emerald-700 font-medium">已完成（已結案）</p>
+                        <p id="stat-completed" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 篩選與搜尋列 -->
+            <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="setFilter('all')" id="filter-all" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white transition flex items-center gap-1.5">
+                        全部 <span id="badge-all" class="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px]">0</span>
+                    </button>
+                    <button onclick="setFilter('pending')" id="filter-pending" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition flex items-center gap-1.5">
+                        待維修 <span id="badge-pending" class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px]">0</span>
+                    </button>
+                    <button onclick="setFilter('awaiting_acceptance')" id="filter-awaiting_acceptance" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition flex items-center gap-1.5">
+                        待驗收 <span id="badge-awaiting" class="px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-700 text-[10px]">0</span>
+                    </button>
+                    <button onclick="setFilter('completed')" id="filter-completed" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition flex items-center gap-1.5">
+                        已完成 <span id="badge-completed" class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px]">0</span>
+                    </button>
+                </div>
+                <div class="relative w-full md:w-72">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" id="search-input" oninput="renderTicketList()" placeholder="搜尋單號、棟別、NVR、名稱..." class="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:border-primary outline-none">
+                </div>
+            </div>
+
+            <!-- 清單容器 -->
+            <div id="ticket-list-container" class="space-y-3"></div>
+        </section>
+
+        <!-- ========== 分頁 3：二聯單預覽與列印 ========== -->
+        <section id="tab-print" class="hidden space-y-4">
+            <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3 no-print">
+                <div class="flex flex-wrap items-center gap-3">
+                    <label class="text-sm font-bold text-primary">選擇要列印的通報單：</label>
+                    <select id="print-ticket-select" onchange="renderPrintPreview()" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white font-mono outline-none focus:border-primary"></select>
+                </div>
+                <button onclick="window.print()" class="px-5 py-2 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-secondary shadow-sm flex items-center gap-2">
+                    <i class="fa-solid fa-print"></i> 列印 A4 二聯單
+                </button>
+            </div>
+            <div id="print-preview-area" class="print-sheet"></div>
+        </section>
+    </main>
+
+    <!-- ========== 廠商完修回填 Modal ========== -->
+    <div id="complete-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="bg-secondary text-white px-6 py-4 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-screwdriver-wrench"></i> 廠商完修回填（送出後進入待驗收）
+                    </h3>
+                    <p id="modal-ticket-subtitle" class="text-xs text-slate-300 font-mono mt-0.5"></p>
+                </div>
+                <button onclick="closeCompleteModal()" class="text-slate-300 hover:text-white transition p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="complete-ticket-form" class="p-6 overflow-y-auto space-y-4 flex-1">
+                <input type="hidden" id="modal-ticket-id">
+
+                <div id="modal-reject-alert" class="hidden p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                    <b><i class="fa-solid fa-rotate-left mr-1"></i>前次驗收退回原因：</b>
+                    <span id="modal-reject-reason-text"></span>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-xs font-bold text-primary">各項目處理結果與工程師備註</label>
+                    <div id="modal-items-container" class="space-y-2"></div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">廠商處理日期 <span class="text-red-500">*</span></label>
+                        <input type="date" id="modal-repair-date" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:border-primary">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">維修廠商名稱 <span class="text-red-500">*</span></label>
+                        <input type="text" id="modal-vendor" required placeholder="請輸入廠商名稱" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:border-primary">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">保固狀態</label>
+                        <select id="modal-warranty" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white outline-none focus:border-primary">
+                            <option value="保固內">保固內</option>
+                            <option value="過保報價">過保報價</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">工程師姓名</label>
+                        <input type="text" id="modal-engineer-text" placeholder="請輸入工程師姓名" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:border-primary">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">整體維修備註 / 更換零件（選填）</label>
+                    <textarea id="modal-repair-note" rows="2" placeholder="例：更換防水接頭 1 組、Cat6 水晶頭 2 顆..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:border-primary resize-y"></textarea>
+                </div>
+
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-semibold text-slate-700">工程師手寫簽名（選填，直接用滑鼠或手指簽名）</label>
+                        <button type="button" onclick="clearSignaturePad()" class="text-xs text-slate-500 hover:text-red-600">
+                            <i class="fa-solid fa-eraser mr-1"></i>清除重簽
+                        </button>
+                    </div>
+                    <canvas id="signature-canvas" class="signature-pad w-full h-28"></canvas>
+                </div>
+            </form>
+
+            <div class="bg-slate-50 border-t border-slate-200 px-6 py-4 flex justify-end gap-3">
+                <button type="button" onclick="closeCompleteModal()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-100">取消</button>
+                <button type="submit" form="complete-ticket-form" class="px-5 py-2 text-sm font-semibold text-white bg-sky-600 rounded-lg hover:bg-sky-700 shadow-sm flex items-center gap-2">
+                    <i class="fa-solid fa-check"></i> 送出完修回填
+                </button>
+            </div>
+        </div>
     </div>
 
-    <!-- 承辦驗收確認彈窗 (Modal) -->
+    <!-- ========== 承辦驗收確認彈窗 (Modal) ========== -->
     <div id="acceptance-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
-            <!-- Modal Header -->
             <div class="bg-sky-700 text-white px-6 py-4 flex items-center justify-between">
                 <div>
                     <h3 class="text-base font-bold flex items-center gap-2">
-                        <i class="fa-solid fa-clipboard-check"></i>
-                        承辦人員驗收確認
+                        <i class="fa-solid fa-clipboard-check"></i> 承辦人員驗收確認
                     </h3>
                     <p id="acc-modal-subtitle" class="text-xs text-sky-100 font-mono mt-0.5"></p>
                 </div>
@@ -226,11 +463,8 @@
                 </button>
             </div>
 
-            <!-- Modal Body -->
             <form id="acceptance-form" class="p-6 overflow-y-auto space-y-5 flex-1">
                 <input type="hidden" id="acc-ticket-id">
-
-                <!-- 廠商回填摘要 -->
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-xs">
                     <p class="font-bold text-slate-700 flex items-center gap-1.5">
                         <i class="fa-solid fa-screwdriver-wrench text-secondary"></i> 廠商回填資訊摘要
@@ -241,7 +475,6 @@
                     <div id="acc-sig-preview" class="pt-2 border-t border-slate-200 flex items-center gap-2"></div>
                 </div>
 
-                <!-- 驗收結果選擇 -->
                 <div class="space-y-2">
                     <label class="block text-xs font-bold text-slate-700">請選擇驗收結果 <span class="text-red-500">*</span></label>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -262,33 +495,30 @@
                     </div>
                 </div>
 
-                <!-- 驗收通過欄位 -->
                 <div id="acc-pass-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">驗收日期 <span class="text-red-500">*</span></label>
-                        <input type="date" id="acc-date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none">
+                        <input type="date" id="acc-date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:border-emerald-600 outline-none">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">承辦驗收人姓名 <span class="text-red-500">*</span></label>
-                        <input type="text" id="acc-acceptor" placeholder="請輸入驗收人員姓名" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none">
+                        <input type="text" id="acc-acceptor" placeholder="請輸入驗收人員姓名" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:border-emerald-600 outline-none">
                     </div>
                     <div class="sm:col-span-2">
                         <label class="block text-xs font-semibold text-slate-700 mb-1">驗收備註（選填）</label>
-                        <input type="text" id="acc-note" placeholder="例：現場與 NVR 畫面皆已確認恢復正常" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none">
+                        <input type="text" id="acc-note" placeholder="例：現場與 NVR 畫面皆已確認恢復正常" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:border-emerald-600 outline-none">
                     </div>
                 </div>
 
-                <!-- 驗收退回欄位 -->
                 <div id="acc-reject-fields" class="hidden space-y-2">
                     <label class="block text-xs font-semibold text-red-700 mb-1">退回原因說明 <span class="text-red-500">*</span></label>
-                    <textarea id="acc-reject-reason" rows="3" placeholder="請說明未通過原因（例如：仁401前_1 晚上仍無紅外線畫面，請廠商再次檢修）..." class="w-full px-3 py-2 text-sm border border-red-300 rounded-lg focus:ring-2 focus:ring-red-500/20 focus:border-red-600 outline-none resize-y"></textarea>
+                    <textarea id="acc-reject-reason" rows="3" placeholder="請說明未通過原因（例如：仁401前_1 晚上仍無紅外線畫面，請廠商再次檢修）..." class="w-full px-3 py-2 text-sm border border-red-300 rounded-lg focus:border-red-600 outline-none resize-y"></textarea>
                 </div>
             </form>
 
-            <!-- Modal Footer -->
             <div class="bg-slate-50 border-t border-slate-200 px-6 py-4 flex justify-end gap-3">
-                <button type="button" onclick="closeAcceptanceModal()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 transition">取消</button>
-                <button type="submit" form="acceptance-form" id="acc-submit-btn" class="px-5 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition shadow-sm flex items-center gap-2">
+                <button type="button" onclick="closeAcceptanceModal()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-100">取消</button>
+                <button type="submit" form="acceptance-form" id="acc-submit-btn" class="px-5 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 shadow-sm flex items-center gap-2">
                     <i class="fa-solid fa-check"></i> 確認驗收結案
                 </button>
             </div>
@@ -318,8 +548,7 @@
             <div class="bg-primary text-white px-6 py-4 flex items-center justify-between">
                 <div>
                     <h3 class="text-base font-bold flex items-center gap-2">
-                        <i class="fa-solid fa-pen-to-square"></i>
-                        編輯通報與維修內容
+                        <i class="fa-solid fa-pen-to-square"></i> 編輯通報與維修內容
                     </h3>
                     <p id="edit-modal-subtitle" class="text-xs text-slate-300 font-mono mt-0.5"></p>
                 </div>
@@ -409,12 +638,11 @@
     <!-- Toast 訊息提示框 -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 no-print"></div>
 
-    <!-- 載入 Firebase v11 Modular SDK -->
+    <!-- Firebase v11 Modular SDK -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // 您提供的 Firebase 專案設定
         const firebaseConfig = {
             apiKey: "AIzaSyDAwPpRgJBVgUCzuLMRGvnr99wCesIqWN4",
             authDomain: "meiho-2026.firebaseapp.com",
@@ -428,7 +656,6 @@
         const db = getFirestore(app);
         const COLLECTION_NAME = "nvr_tickets";
 
-        // 暴露 Firebase 讀寫方法給全域腳本呼叫
         window.firebaseAPI = {
             ready: true,
             async saveTicket(ticket) {
@@ -450,7 +677,6 @@
                     snapshot.forEach((docSnap) => {
                         list.push({ id: docSnap.id, ...docSnap.data() });
                     });
-                    // 依單號新到舊排序
                     list.sort((a, b) => (b.id || "").localeCompare(a.id || ""));
                     onData(list);
                 }, (error) => {
@@ -459,23 +685,21 @@
             }
         };
 
-        // 如果主腳本已就緒，啟動即時監聽
         if (typeof window.startCloudSync === 'function') {
             window.startCloudSync();
         }
     </script>
 
     <script>
-        // 常數選項設定
         const BUILDINGS = ['傍興樓', '仁發樓', '商學1', '商學2', '商學保健', '興春樓', '北校區員工機車棚', '基礎1', '基礎2', '基礎3', '南校區', '美和大樓', '民生大樓', '其他'];
         const ISSUE_TYPES = ['離線/橘燈', '無畫面', '畫面模糊', '角度偏移', '其他異常'];
         const REPAIR_RESULTS = ['已修復', '待料中', '需更換設備', '過保報價中'];
 
-        // 全域狀態
         let tickets = [];
         let currentFilter = 'all';
         let lastSubmittedId = null;
         let pendingDeleteId = null;
+        let pendingRevert = { id: null, targetStatus: '' };
         let canvas = null;
         let ctx = null;
         let isDrawing = false;
@@ -495,7 +719,7 @@
             let maxSeq = 0;
             tickets.forEach(t => {
                 if (t.id && t.id.startsWith(prefix)) {
-                    const num = parseInt(t.id.replace(prefix, ''), 10);
+                    const num = parseInt(t.id.slice(prefix.length), 10);
                     if (!isNaN(num) && num > maxSeq) maxSeq = num;
                 }
             });
@@ -537,6 +761,8 @@
                     setCloudStatus('connected');
                     updateStats();
                     updatePrintSelect();
+                    const formIdEl = document.getElementById('form-id');
+                    if (formIdEl) formIdEl.value = generateTicketId();
                     if (!document.getElementById('tab-list').classList.contains('hidden')) {
                         renderTicketList();
                     }
@@ -554,13 +780,28 @@
             );
         };
 
-        // 相容 iframe 的剪貼簿複製函式
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-slate-800 text-white' : (type === 'error' ? 'bg-red-600 text-white' : 'bg-primary text-white');
+            const icon = type === 'success' ? 'fa-circle-check text-emerald-400' : (type === 'error' ? 'fa-circle-xmark text-white' : 'fa-circle-info text-sky-300');
+            toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-sm flex items-center gap-2.5 toast-enter`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${msg}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
         function copyTextToClipboard(text, successMsg = '已複製到剪貼簿！') {
             const textarea = document.createElement('textarea');
             textarea.value = text;
             textarea.style.position = 'fixed';
             textarea.style.opacity = '0';
             document.body.appendChild(textarea);
+            textarea.focus();
             textarea.select();
             try {
                 document.execCommand('copy');
@@ -591,206 +832,6 @@
             if (navBadge) navBadge.textContent = total;
         }
 
-        function generateTicketId() {
-            const compact = getTodayStr().replace(/-/g, '');
-            const prefix = `NVR-${compact}-`;
-            let maxSeq = 0;
-            tickets.forEach(t => {
-                if (t.id && t.id.startsWith(prefix)) {
-                    const num = parseInt(t.id.slice(prefix.length), 10);
-                    if (!isNaN(num) && num > maxSeq) maxSeq = num;
-                }
-            });
-            return `${prefix}${String(maxSeq + 1).padStart(2, '0')}`;
-        }
-
-        // 載入資料 (若無則建立 3 筆不同狀態的範例資料)
-        function loadTickets() {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (raw) {
-                try {
-                    tickets = JSON.parse(raw);
-                    return;
-                } catch (e) {
-                    console.error('解析 localStorage 失敗', e);
-                }
-            }
-            const today = getTodayStr();
-            const compact = today.replace(/-/g, '');
-            // 內建 3 筆不同狀態的範例資料：待維修、待驗收、已完成
-            tickets = [
-                {
-                    id: `NVR-${compact}-01`,
-                    date: today,
-                    method: 'LINE',
-                    urgency: '一般',
-                    inspector: '陳巡檢',
-                    contact: '總務處 #1234',
-                    note: '例行巡檢發現橘燈離線，煩請協助到校檢修。',
-                    status: 'pending',
-                    items: [
-                        {
-                            building: '仁發樓',
-                            nvr: '第二台',
-                            cameraNo: '32',
-                            cameraName: '仁401前_1',
-                            issueType: '離線/橘燈',
-                            issueNote: '監控畫面顯示灰色橘燈狀態',
-                            result: '',
-                            engineerNote: '已初步遠端檢測，疑似網路線接觸不良，待到校重接水晶頭'
-                        }
-                    ],
-                    repairDate: '',
-                    repairNote: '',
-                    vendor: '',
-                    warranty: '保固內',
-                    engineerName: '',
-                    engineerSigData: '',
-                    acceptanceStatus: '',
-                    acceptanceDate: '',
-                    acceptanceNote: '',
-                    acceptor: '',
-                    rejectReason: ''
-                },
-                {
-                    id: `NVR-${compact}-02`,
-                    date: today,
-                    method: 'LINE',
-                    urgency: '急件 24H',
-                    inspector: '林專員',
-                    contact: '總務處 #1235',
-                    note: '廠商已於今日下午檢修完畢，待承辦確認畫面。',
-                    status: 'awaiting_acceptance',
-                    items: [
-                        {
-                            building: '美和大樓',
-                            nvr: 'NVR-02',
-                            cameraNo: '15',
-                            cameraName: '美和1F大廳出口',
-                            issueType: '無畫面',
-                            issueNote: '黑畫面無訊號',
-                            result: '已修復',
-                            engineerNote: '已重接水晶頭並更換防水接頭'
-                        },
-                        {
-                            building: '南校區',
-                            nvr: '第一台',
-                            cameraNo: '08',
-                            cameraName: '南校區停車場入口',
-                            issueType: '畫面模糊',
-                            issueNote: '鏡頭起霧',
-                            result: '已修復',
-                            engineerNote: '清潔鏡面並重新上防水膠'
-                        }
-                    ],
-                    repairDate: today,
-                    repairNote: '更換防水接頭 1 組、Cat6 水晶頭 2 顆',
-                    vendor: '巧奇佳科技',
-                    warranty: '保固內',
-                    engineerName: '張工程師',
-                    engineerSigData: '',
-                    acceptanceStatus: '',
-                    acceptanceDate: '',
-                    acceptanceNote: '',
-                    acceptor: '',
-                    rejectReason: ''
-                },
-                {
-                    id: `NVR-${compact}-03`,
-                    date: today,
-                    method: '電話',
-                    urgency: '一般',
-                    inspector: '王小明',
-                    contact: '總務處 #1234',
-                    note: '更換接頭後已正常錄影。',
-                    status: 'completed',
-                    items: [
-                        {
-                            building: '民生大樓',
-                            nvr: 'NVR-01',
-                            cameraNo: '04',
-                            cameraName: '民生2F走廊東側',
-                            issueType: '角度偏移',
-                            issueNote: '支架鬆動',
-                            result: '已修復',
-                            engineerNote: '已重新校正角度並鎖緊固定螺絲'
-                        }
-                    ],
-                    repairDate: today,
-                    repairNote: '補強固定支架螺絲',
-                    vendor: '巧奇佳科技',
-                    warranty: '保固內',
-                    engineerName: '李工程師',
-                    engineerSigData: '',
-                    acceptanceStatus: '正常',
-                    acceptanceDate: today,
-                    acceptanceNote: '現場畫面與回放功能皆已確認正常',
-                    acceptor: '王小明',
-                    rejectReason: ''
-                }
-            ];
-            saveTickets();
-        }
-
-        function saveTickets() {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
-            updateStats();
-            updatePrintSelect();
-        }
-
-        // 顯示 Toast 提示
-        function showToast(msg, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const bgClass = type === 'success' ? 'bg-slate-800 text-white' : (type === 'error' ? 'bg-red-600 text-white' : 'bg-primary text-white');
-            const icon = type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-info text-sky-300';
-            toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-sm flex items-center gap-2.5 toast-enter`;
-            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${msg}</span>`;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.3s ease';
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        // 相容 iframe 的剪貼簿複製函式
-        function copyTextToClipboard(text, successMsg = '已複製到剪貼簿！') {
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.focus();
-            textarea.select();
-            try {
-                document.execCommand('copy');
-                showToast(successMsg, 'success');
-            } catch (err) {
-                showToast('複製失敗，請手動選取複製', 'error');
-            }
-            document.body.removeChild(textarea);
-        }
-
-        // 更新統計儀表板與篩選徽章
-        function updateStats() {
-            const total = tickets.length;
-            const pending = tickets.filter(t => t.status === 'pending').length;
-            const awaiting = tickets.filter(t => t.status === 'awaiting_acceptance').length;
-            const completed = tickets.filter(t => t.status === 'completed').length;
-
-            document.getElementById('stat-total').textContent = total;
-            document.getElementById('stat-pending').textContent = pending;
-            document.getElementById('stat-awaiting').textContent = awaiting;
-            document.getElementById('stat-completed').textContent = completed;
-
-            document.getElementById('badge-all').textContent = total;
-            document.getElementById('badge-pending').textContent = pending;
-            document.getElementById('badge-awaiting').textContent = awaiting;
-            document.getElementById('badge-completed').textContent = completed;
-        }
-
-        // 切換分頁
         function switchTab(tabName) {
             ['create', 'list', 'print'].forEach(name => {
                 const section = document.getElementById(`tab-${name}`);
@@ -812,7 +853,7 @@
             }
         }
 
-        // ---------- 新增維修通報表單邏輯 ----------
+        // ---------- 新增維修通報表單 ----------
         function initCreateForm() {
             document.getElementById('form-date').value = getTodayStr();
             document.getElementById('form-id').value = generateTicketId();
@@ -881,17 +922,15 @@
         }
 
         function reindexDetailRows() {
-            const rows = document.querySelectorAll('#detail-rows-body tr');
-            rows.forEach((row, idx) => {
+            document.querySelectorAll('#detail-rows-body tr').forEach((row, idx) => {
                 row.querySelector('.row-index').textContent = idx + 1;
             });
         }
 
-        document.getElementById('create-ticket-form').addEventListener('submit', function(e) {
+        document.getElementById('create-ticket-form').addEventListener('submit', async function(e) {
             e.preventDefault();
-            const rows = document.querySelectorAll('#detail-rows-body tr');
             const items = [];
-            rows.forEach(row => {
+            document.querySelectorAll('#detail-rows-body tr').forEach(row => {
                 items.push({
                     building: row.querySelector('.row-building').value,
                     nvr: row.querySelector('.row-nvr').value.trim(),
@@ -927,22 +966,27 @@
                 rejectReason: ''
             };
 
-            tickets.unshift(newTicket);
-            saveTickets();
-            lastSubmittedId = newTicket.id;
+            try {
+                setCloudStatus('syncing');
+                await window.firebaseAPI.saveTicket(newTicket);
+                setCloudStatus('connected');
+                lastSubmittedId = newTicket.id;
 
-            document.getElementById('last-submitted-id').textContent = newTicket.id;
-            document.getElementById('post-submit-banner').classList.remove('hidden');
-            showToast(`通報單 ${newTicket.id} 已儲存成功！`, 'success');
+                document.getElementById('last-submitted-id').textContent = newTicket.id;
+                document.getElementById('post-submit-banner').classList.remove('hidden');
+                showToast(`通報單 ${newTicket.id} 已同步儲存至雲端！`, 'success');
 
-            // 準備下一張單號但保留 Banner
-            document.getElementById('form-id').value = generateTicketId();
-            document.getElementById('form-note').value = '';
-            const tbody = document.getElementById('detail-rows-body');
-            tbody.innerHTML = '';
-            addDetailRow();
+                document.getElementById('form-note').value = '';
+                const tbody = document.getElementById('detail-rows-body');
+                tbody.innerHTML = '';
+                addDetailRow();
+            } catch (err) {
+                console.error(err);
+                showToast('儲存至 Firebase 失敗，請檢查網路或權限規則', 'error');
+            }
         });
 
+        // ---------- LINE 文字格式 ----------
         function formatLineNotification(ticket) {
             const lines = [
                 `【美和科技大學 監視系統維修通報】`,
@@ -1011,16 +1055,14 @@
             renderPrintPreview();
         }
 
-        // ---------- 維修單清單與篩選 ----------
+        // ---------- 清單與篩選 ----------
         function setFilter(filter) {
             currentFilter = filter;
             ['all', 'pending', 'awaiting_acceptance', 'completed'].forEach(f => {
                 const btn = document.getElementById(`filter-${f}`);
-                if (f === filter) {
-                    btn.className = 'filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white transition flex items-center gap-1.5';
-                } else {
-                    btn.className = 'filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition flex items-center gap-1.5';
-                }
+                btn.className = f === filter
+                    ? 'filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white transition flex items-center gap-1.5'
+                    : 'filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition flex items-center gap-1.5';
             });
             renderTicketList();
         }
@@ -1033,12 +1075,12 @@
                 const matchStatus = currentFilter === 'all' || t.status === currentFilter;
                 if (!matchStatus) return false;
                 if (!keyword) return true;
-                const matchHeader = t.id.toLowerCase().includes(keyword) || t.inspector.toLowerCase().includes(keyword);
-                const matchItems = t.items.some(i =>
-                    i.building.toLowerCase().includes(keyword) ||
-                    i.cameraName.toLowerCase().includes(keyword) ||
-                    i.nvr.toLowerCase().includes(keyword) ||
-                    i.issueType.toLowerCase().includes(keyword)
+                const matchHeader = (t.id || '').toLowerCase().includes(keyword) || (t.inspector || '').toLowerCase().includes(keyword);
+                const matchItems = (t.items || []).some(i =>
+                    (i.building || '').toLowerCase().includes(keyword) ||
+                    (i.cameraName || '').toLowerCase().includes(keyword) ||
+                    (i.nvr || '').toLowerCase().includes(keyword) ||
+                    (i.issueType || '').toLowerCase().includes(keyword)
                 );
                 return matchHeader || matchItems;
             });
@@ -1048,8 +1090,7 @@
                     <div class="bg-white rounded-xl p-12 text-center border border-slate-200/80 text-slate-400">
                         <i class="fa-solid fa-folder-open text-4xl mb-3"></i>
                         <p class="text-sm font-medium">目前沒有符合條件的維修通報單</p>
-                    </div>
-                `;
+                    </div>`;
                 return;
             }
 
@@ -1058,57 +1099,30 @@
                 const isAwaiting = ticket.status === 'awaiting_acceptance';
                 const isDone = ticket.status === 'completed';
 
-                let statusBadge = '';
-                if (isPending) {
-                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700 flex items-center gap-1"><i class="fa-solid fa-clock"></i> 待維修</span>`;
-                } else if (isAwaiting) {
-                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-700 flex items-center gap-1"><i class="fa-solid fa-clipboard-check"></i> 待驗收</span>`;
-                } else {
-                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> 已完成</span>`;
-                }
+                let statusBadge = isPending
+                    ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700 flex items-center gap-1"><i class="fa-solid fa-clock"></i> 待維修</span>`
+                    : (isAwaiting
+                        ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-700 flex items-center gap-1"><i class="fa-solid fa-clipboard-check"></i> 待驗收</span>`
+                        : `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> 已完成</span>`);
 
-                const urgencyBadge = ticket.urgency.includes('急件')
-                    ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-red-100 text-red-700">急件 24H</span>`
-                    : '';
+                const urgencyBadge = (ticket.urgency || '').includes('急件')
+                    ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-red-100 text-red-700">急件 24H</span>` : '';
 
-                // 依狀態顯示主要操作按鈕
                 let actionButtons = '';
                 if (isPending) {
-                    actionButtons += `
-                        <button onclick="openCompleteModal('${ticket.id}')" class="px-3 py-1.5 bg-sky-600 text-white text-xs font-semibold rounded-lg hover:bg-sky-700 transition flex items-center gap-1.5">
-                            <i class="fa-solid fa-screwdriver-wrench"></i> 廠商完修回填
-                        </button>
-                    `;
+                    actionButtons += `<button onclick="openCompleteModal('${ticket.id}')" class="px-3 py-1.5 bg-sky-600 text-white text-xs font-semibold rounded-lg hover:bg-sky-700 transition flex items-center gap-1.5"><i class="fa-solid fa-screwdriver-wrench"></i> 廠商完修回填</button>`;
                 } else if (isAwaiting) {
                     actionButtons += `
-                        <button onclick="openAcceptanceModal('${ticket.id}')" class="px-3 py-1.5 bg-emerald-600 text-white text-xs font-semibold rounded-lg hover:bg-emerald-700 transition flex items-center gap-1.5">
-                            <i class="fa-solid fa-clipboard-check"></i> 承辦驗收確認
-                        </button>
-                        <button onclick="openCompleteModal('${ticket.id}')" class="px-2.5 py-1.5 bg-sky-50 text-sky-700 border border-sky-200 text-xs font-medium rounded-lg hover:bg-sky-100 transition flex items-center gap-1" title="編輯完修資料">
-                            <i class="fa-solid fa-pen"></i> 編輯完修
-                        </button>
-                        <button onclick="openRevertModal('${ticket.id}', 'pending')" class="px-2.5 py-1.5 bg-amber-50 text-amber-700 border border-amber-200 text-xs font-medium rounded-lg hover:bg-amber-100 transition flex items-center gap-1" title="退回待維修">
-                            <i class="fa-solid fa-rotate-left"></i> 退回待維修
-                        </button>
-                    `;
+                        <button onclick="openAcceptanceModal('${ticket.id}')" class="px-3 py-1.5 bg-emerald-600 text-white text-xs font-semibold rounded-lg hover:bg-emerald-700 transition flex items-center gap-1.5"><i class="fa-solid fa-clipboard-check"></i> 承辦驗收確認</button>
+                        <button onclick="openCompleteModal('${ticket.id}')" class="px-2.5 py-1.5 bg-sky-50 text-sky-700 border border-sky-200 text-xs font-medium rounded-lg hover:bg-sky-100 transition flex items-center gap-1"><i class="fa-solid fa-pen"></i> 編輯完修</button>
+                        <button onclick="openRevertModal('${ticket.id}', 'pending')" class="px-2.5 py-1.5 bg-amber-50 text-amber-700 border border-amber-200 text-xs font-medium rounded-lg hover:bg-amber-100 transition flex items-center gap-1"><i class="fa-solid fa-rotate-left"></i> 退回待維修</button>`;
                 } else if (isDone) {
-                    actionButtons += `
-                        <button onclick="openRevertModal('${ticket.id}', 'awaiting_acceptance')" class="px-2.5 py-1.5 bg-amber-50 text-amber-700 border border-amber-200 text-xs font-medium rounded-lg hover:bg-amber-100 transition flex items-center gap-1" title="退回待驗收">
-                            <i class="fa-solid fa-rotate-left"></i> 退回待驗收
-                        </button>
-                    `;
+                    actionButtons += `<button onclick="openRevertModal('${ticket.id}', 'awaiting_acceptance')" class="px-2.5 py-1.5 bg-amber-50 text-amber-700 border border-amber-200 text-xs font-medium rounded-lg hover:bg-amber-100 transition flex items-center gap-1"><i class="fa-solid fa-rotate-left"></i> 退回待驗收</button>`;
                 }
-
-                // 所有狀態卡片皆提供「編輯通報／維修內容」按鈕
-                actionButtons += `
-                    <button onclick="openEditTicketModal('${ticket.id}')" class="px-2.5 py-1.5 bg-slate-100 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-200 transition flex items-center gap-1" title="編輯通報／維修內容">
-                        <i class="fa-solid fa-pen-to-square"></i> 編輯
-                    </button>
-                `;
+                actionButtons += `<button onclick="openEditTicketModal('${ticket.id}')" class="px-2.5 py-1.5 bg-slate-100 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-200 transition flex items-center gap-1"><i class="fa-solid fa-pen-to-square"></i> 編輯</button>`;
 
                 const lineBtnText = isPending ? '複製叫修' : (isAwaiting ? '複製待驗收' : '複製結案');
-
-                const itemsHtml = ticket.items.map((item, idx) => `
+                const itemsHtml = (ticket.items || []).map((item, idx) => `
                     <div class="py-1.5 border-b border-slate-100 last:border-0 text-xs space-y-1">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex flex-wrap items-center gap-2">
@@ -1122,37 +1136,25 @@
                             ${item.result ? `<span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-semibold">${item.result}</span>` : ''}
                         </div>
                         ${item.engineerNote ? `<div class="pl-6 text-[11px] text-slate-600 flex items-start gap-1"><i class="fa-solid fa-comment-dots text-secondary mt-0.5"></i><span><b>工程師備註：</b>${item.engineerNote}</span></div>` : ''}
-                    </div>
-                `).join('');
+                    </div>`).join('');
 
-                const rejectBanner = (isPending && ticket.rejectReason) ? `
-                    <div class="mt-2.5 p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
-                        <i class="fa-solid fa-rotate-left mt-0.5"></i>
-                        <div><b>驗收退回待重修：</b>${ticket.rejectReason}</div>
-                    </div>
-                ` : '';
+                const rejectBanner = (isPending && ticket.rejectReason)
+                    ? `<div class="mt-2.5 p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2"><i class="fa-solid fa-rotate-left mt-0.5"></i><div><b>驗收退回待重修：</b>${ticket.rejectReason}</div></div>` : '';
 
                 return `
                     <div class="bg-white rounded-xl shadow-sm border border-slate-200/80 overflow-hidden hover:border-slate-300 transition">
                         <div class="px-5 py-3.5 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                             <div class="flex flex-wrap items-center gap-2.5">
                                 <span class="font-mono font-bold text-primary text-sm">${ticket.id}</span>
-                                ${statusBadge}
-                                ${urgencyBadge}
+                                ${statusBadge} ${urgencyBadge}
                                 <span class="text-xs text-slate-500"><i class="fa-regular fa-calendar mr-1"></i>${ticket.date}</span>
                                 <span class="text-xs text-slate-500"><i class="fa-regular fa-user mr-1"></i>${ticket.inspector}</span>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 ${actionButtons}
-                                <button onclick="copyTicketLine('${ticket.id}')" class="px-3 py-1.5 bg-[#06C755] text-white text-xs font-semibold rounded-lg hover:opacity-90 transition flex items-center gap-1">
-                                    <i class="fa-brands fa-line"></i> ${lineBtnText}
-                                </button>
-                                <button onclick="goToPrint('${ticket.id}')" class="px-3 py-1.5 bg-primary text-white text-xs font-medium rounded-lg hover:bg-secondary transition flex items-center gap-1">
-                                    <i class="fa-solid fa-print"></i> 二聯單
-                                </button>
-                                <button onclick="openDeleteModal('${ticket.id}')" class="px-2.5 py-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="刪除">
-                                    <i class="fa-solid fa-trash-can"></i>
-                                </button>
+                                <button onclick="copyTicketLine('${ticket.id}')" class="px-3 py-1.5 bg-[#06C755] text-white text-xs font-semibold rounded-lg hover:opacity-90 transition flex items-center gap-1"><i class="fa-brands fa-line"></i> ${lineBtnText}</button>
+                                <button onclick="goToPrint('${ticket.id}')" class="px-3 py-1.5 bg-primary text-white text-xs font-medium rounded-lg hover:bg-secondary transition flex items-center gap-1"><i class="fa-solid fa-print"></i> 二聯單</button>
+                                <button onclick="openDeleteModal('${ticket.id}')" class="px-2.5 py-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="刪除"><i class="fa-solid fa-trash-can"></i></button>
                             </div>
                         </div>
                         <div class="px-5 py-3">
@@ -1166,32 +1168,19 @@
                                     <span><b>工程師：</b>${ticket.engineerName || '已手寫簽名'}</span>
                                     ${isDone
                                         ? `<span><b>驗收狀態：</b><span class="text-emerald-700 font-semibold">${ticket.acceptanceStatus}</span>（${ticket.acceptanceDate} / ${ticket.acceptor}）</span>`
-                                        : `<span class="text-sky-700 font-semibold"><i class="fa-solid fa-hourglass-half mr-1"></i>等待承辦驗收確認</span>`
-                                    }
-                                </div>
-                            ` : ''}
+                                        : `<span class="text-sky-700 font-semibold"><i class="fa-solid fa-hourglass-half mr-1"></i>等待承辦驗收確認</span>`}
+                                </div>` : ''}
                         </div>
-                    </div>
-                `;
+                    </div>`;
             }).join('');
         }
 
         function copyTicketLine(id) {
             const ticket = tickets.find(t => t.id === id);
             if (!ticket) return;
-            let text = '';
-            let msg = '';
-            if (ticket.status === 'pending') {
-                text = formatLineNotification(ticket);
-                msg = '已複製 LINE 叫修通知文字！';
-            } else if (ticket.status === 'awaiting_acceptance') {
-                text = formatLineAwaitingNotification(ticket);
-                msg = '已複製待驗收通知文字！';
-            } else {
-                text = formatLineCompleteNotification(ticket);
-                msg = '已複製完修結案通知文字！';
-            }
-            copyTextToClipboard(text, msg);
+            if (ticket.status === 'pending') copyTextToClipboard(formatLineNotification(ticket), '已複製 LINE 叫修通知文字！');
+            else if (ticket.status === 'awaiting_acceptance') copyTextToClipboard(formatLineAwaitingNotification(ticket), '已複製待驗收通知文字！');
+            else copyTextToClipboard(formatLineCompleteNotification(ticket), '已複製完修結案通知文字！');
         }
 
         function goToPrint(id) {
@@ -1200,31 +1189,26 @@
             renderPrintPreview();
         }
 
-        // ---------- 完修回報 Modal 與手寫簽名板 ----------
+        // ---------- 手寫簽名板與完修 Modal ----------
         function initSignaturePad() {
             canvas = document.getElementById('signature-canvas');
             ctx = canvas.getContext('2d');
-
-            const resizeCanvas = () => {
-                const ratio = Math.max(window.devicePixelRatio || 1, 1);
-                const rect = canvas.getBoundingClientRect();
-                if (rect.width === 0) return;
-                canvas.width = rect.width * ratio;
-                canvas.height = rect.height * ratio;
-                ctx.scale(ratio, ratio);
-                ctx.lineWidth = 2.2;
-                ctx.lineCap = 'round';
-                ctx.strokeStyle = '#1e293b';
-            };
-            resizeCanvas();
+            const ratio = Math.max(window.devicePixelRatio || 1, 1);
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width === 0) return;
+            canvas.width = rect.width * ratio;
+            canvas.height = rect.height * ratio;
+            ctx.scale(ratio, ratio);
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#1e293b';
 
             const getPos = (e) => {
-                const rect = canvas.getBoundingClientRect();
-                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-                return { x: clientX - rect.left, y: clientY - rect.top };
+                const r = canvas.getBoundingClientRect();
+                const cx = e.touches ? e.touches[0].clientX : e.clientX;
+                const cy = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: cx - r.left, y: cy - r.top };
             };
-
             const startDraw = (e) => {
                 isDrawing = true;
                 hasSigned = true;
@@ -1233,7 +1217,6 @@
                 ctx.moveTo(pos.x, pos.y);
                 e.preventDefault();
             };
-
             const draw = (e) => {
                 if (!isDrawing) return;
                 const pos = getPos(e);
@@ -1241,13 +1224,11 @@
                 ctx.stroke();
                 e.preventDefault();
             };
-
             const endDraw = () => { isDrawing = false; };
 
             canvas.onmousedown = startDraw;
             canvas.onmousemove = draw;
             window.addEventListener('mouseup', endDraw);
-
             canvas.ontouchstart = startDraw;
             canvas.ontouchmove = draw;
             canvas.ontouchend = endDraw;
@@ -1262,7 +1243,6 @@
         function openCompleteModal(id) {
             const ticket = tickets.find(t => t.id === id);
             if (!ticket) return;
-
             document.getElementById('modal-ticket-id').value = id;
             document.getElementById('modal-ticket-subtitle').textContent = `單號：${ticket.id} ｜ 通報日期：${ticket.date}`;
             document.getElementById('modal-repair-date').value = ticket.repairDate || getTodayStr();
@@ -1279,24 +1259,16 @@
                 rejectAlert.classList.add('hidden');
             }
 
-            const itemsContainer = document.getElementById('modal-items-container');
-            itemsContainer.innerHTML = ticket.items.map((item, idx) => {
+            document.getElementById('modal-items-container').innerHTML = (ticket.items || []).map((item, idx) => {
                 const opts = REPAIR_RESULTS.map(r => `<option value="${r}" ${item.result === r ? 'selected' : ''}>${r}</option>`).join('');
                 return `
                     <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-2">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div>
-                                <span class="font-bold text-primary">${idx + 1}. 【${item.building}】</span>
-                                <span>${item.nvr} 第${item.cameraNo}支 ${item.cameraName}</span>
-                                <span class="text-red-600 ml-1">(${item.issueType})</span>
-                            </div>
-                            <select data-idx="${idx}" class="modal-item-result px-2.5 py-1.5 border border-slate-300 rounded-md bg-white text-xs font-medium outline-none focus:border-primary">
-                                ${opts}
-                            </select>
+                            <div><span class="font-bold text-primary">${idx + 1}. 【${item.building}】</span><span>${item.nvr} 第${item.cameraNo}支 ${item.cameraName}</span><span class="text-red-600 ml-1">(${item.issueType})</span></div>
+                            <select data-idx="${idx}" class="modal-item-result px-2.5 py-1.5 border border-slate-300 rounded-md bg-white text-xs font-medium outline-none focus:border-primary">${opts}</select>
                         </div>
                         <input type="text" data-idx="${idx}" value="${(item.engineerNote || '').replace(/"/g, '&quot;')}" class="modal-item-eng-note w-full px-2.5 py-1.5 border border-slate-300 rounded-md bg-white text-xs outline-none focus:border-primary" placeholder="工程師備註（例：待料、線路老化、已重接水晶頭...）">
-                    </div>
-                `;
+                    </div>`;
             }).join('');
 
             document.getElementById('complete-modal').classList.remove('hidden');
@@ -1319,53 +1291,72 @@
             document.getElementById('complete-modal').classList.add('hidden');
         }
 
-        document.getElementById('complete-ticket-form').addEventListener('submit', function(e) {
+        document.getElementById('complete-ticket-form').addEventListener('submit', async function(e) {
             e.preventDefault();
             const id = document.getElementById('modal-ticket-id').value;
             const ticket = tickets.find(t => t.id === id);
             if (!ticket) return;
 
+            const updatedItems = ticket.items.map(i => ({ ...i }));
             document.querySelectorAll('.modal-item-result').forEach(sel => {
-                const idx = parseInt(sel.getAttribute('data-idx'), 10);
-                ticket.items[idx].result = sel.value;
+                updatedItems[parseInt(sel.getAttribute('data-idx'), 10)].result = sel.value;
             });
             document.querySelectorAll('.modal-item-eng-note').forEach(inp => {
-                const idx = parseInt(inp.getAttribute('data-idx'), 10);
-                ticket.items[idx].engineerNote = inp.value.trim();
+                updatedItems[parseInt(inp.getAttribute('data-idx'), 10)].engineerNote = inp.value.trim();
             });
 
-            ticket.repairDate = document.getElementById('modal-repair-date').value;
-            ticket.repairNote = document.getElementById('modal-repair-note').value.trim();
-            ticket.vendor = document.getElementById('modal-vendor').value.trim();
-            ticket.warranty = document.getElementById('modal-warranty').value;
-            ticket.engineerName = document.getElementById('modal-engineer-text').value.trim();
-            ticket.status = 'awaiting_acceptance'; // 廠商完修後進入待驗收，不可直接已完成
-            ticket.rejectReason = '';
+            const updates = {
+                items: updatedItems,
+                repairDate: document.getElementById('modal-repair-date').value,
+                repairNote: document.getElementById('modal-repair-note').value.trim(),
+                vendor: document.getElementById('modal-vendor').value.trim(),
+                warranty: document.getElementById('modal-warranty').value,
+                engineerName: document.getElementById('modal-engineer-text').value.trim(),
+                status: 'awaiting_acceptance',
+                rejectReason: '',
+                engineerSigData: (hasSigned && canvas) ? canvas.toDataURL('image/png') : ''
+            };
 
-            if (hasSigned && canvas) {
-                ticket.engineerSigData = canvas.toDataURL('image/png');
-            } else {
-                ticket.engineerSigData = '';
+            try {
+                setCloudStatus('syncing');
+                await window.firebaseAPI.updateTicket(id, updates);
+                setCloudStatus('connected');
+                closeCompleteModal();
+                showToast(`單號 ${id} 已送出回填，目前狀態為「待驗收」！`, 'info');
+            } catch (err) {
+                console.error(err);
+                showToast('更新至 Firebase 失敗，請檢查網路或權限', 'error');
             }
-
-            saveTickets();
-            closeCompleteModal();
-            renderTicketList();
-            showToast(`單號 ${ticket.id} 已送出回填，目前狀態為「待驗收」！`, 'info');
         });
 
-        // ---------- 承辦驗收確認 Modal ----------
+        // ---------- 承辦驗收 Modal ----------
+        function toggleAcceptanceFields() {
+            const decision = document.querySelector('input[name="acc-decision"]:checked').value;
+            const passFields = document.getElementById('acc-pass-fields');
+            const rejectFields = document.getElementById('acc-reject-fields');
+            const btn = document.getElementById('acc-submit-btn');
+            if (decision === 'pass') {
+                passFields.classList.remove('hidden');
+                rejectFields.classList.add('hidden');
+                btn.className = 'px-5 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 shadow-sm flex items-center gap-2';
+                btn.innerHTML = '<i class="fa-solid fa-check"></i> 確認驗收結案';
+            } else {
+                passFields.classList.add('hidden');
+                rejectFields.classList.remove('hidden');
+                btn.className = 'px-5 py-2 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 shadow-sm flex items-center gap-2';
+                btn.innerHTML = '<i class="fa-solid fa-rotate-left"></i> 退回待維修';
+            }
+        }
+
         function openAcceptanceModal(id) {
             const ticket = tickets.find(t => t.id === id);
             if (!ticket) return;
-
             document.getElementById('acc-ticket-id').value = id;
             document.getElementById('acc-modal-subtitle').textContent = `單號：${ticket.id} ｜ 通報日期：${ticket.date}`;
             document.getElementById('acc-date').value = ticket.acceptanceDate || getTodayStr();
             document.getElementById('acc-acceptor').value = ticket.acceptor || '';
             document.getElementById('acc-note').value = ticket.acceptanceNote || '';
             document.getElementById('acc-reject-reason').value = '';
-
             document.querySelector('input[name="acc-decision"][value="pass"]').checked = true;
             toggleAcceptanceFields();
 
@@ -1373,18 +1364,12 @@
                 <div><b>處理日期：</b>${ticket.repairDate}</div>
                 <div><b>維修廠商：</b>${ticket.vendor}（${ticket.warranty}）</div>
                 <div><b>工程師：</b>${ticket.engineerName || '已手寫簽名'}</div>
-                <div><b>原檢查人：</b>${ticket.inspector}</div>
-            `;
-
-            document.getElementById('acc-items-summary').innerHTML = ticket.items.map((item, idx) => `
+                <div><b>原檢查人：</b>${ticket.inspector}</div>`;
+            document.getElementById('acc-items-summary').innerHTML = (ticket.items || []).map((item, idx) => `
                 <div class="space-y-0.5">
-                    <div class="flex justify-between gap-2">
-                        <span>${idx + 1}. 【${item.building}】${item.nvr} 第${item.cameraNo}支 ${item.cameraName}</span>
-                        <span class="font-semibold text-sky-700">${item.result || '已修復'}</span>
-                    </div>
+                    <div class="flex justify-between gap-2"><span>${idx + 1}. 【${item.building}】${item.nvr} 第${item.cameraNo}支 ${item.cameraName}</span><span class="font-semibold text-sky-700">${item.result || '已修復'}</span></div>
                     ${item.engineerNote ? `<div class="pl-4 text-[11px] text-slate-500">工程師備註：${item.engineerNote}</div>` : ''}
-                </div>
-            `).join('');
+                </div>`).join('');
 
             const rnSummary = document.getElementById('acc-repair-note-summary');
             if (ticket.repairNote) {
@@ -1395,11 +1380,9 @@
             }
 
             const sigDiv = document.getElementById('acc-sig-preview');
-            if (ticket.engineerSigData) {
-                sigDiv.innerHTML = `<span class="font-bold text-slate-600">工程師簽名：</span><img src="${ticket.engineerSigData}" class="h-10 bg-white border border-slate-200 rounded px-2 py-0.5" />`;
-            } else {
-                sigDiv.innerHTML = `<span class="font-bold text-slate-600">工程師簽名：</span><span class="text-slate-700">${ticket.engineerName || '無'}</span>`;
-            }
+            sigDiv.innerHTML = ticket.engineerSigData
+                ? `<span class="font-bold text-slate-600">工程師簽名：</span><img src="${ticket.engineerSigData}" class="h-10 bg-white border border-slate-200 rounded px-2 py-0.5" />`
+                : `<span class="font-bold text-slate-600">工程師簽名：</span><span class="text-slate-700">${ticket.engineerName || '無'}</span>`;
 
             document.getElementById('acceptance-modal').classList.remove('hidden');
         }
@@ -1408,90 +1391,72 @@
             document.getElementById('acceptance-modal').classList.add('hidden');
         }
 
-        document.getElementById('create-ticket-form').addEventListener('submit', async function(e) {
+        document.getElementById('acceptance-form').addEventListener('submit', async function(e) {
             e.preventDefault();
-            const rows = document.querySelectorAll('#detail-rows-body tr');
-            const items = [];
-            rows.forEach(row => {
-                items.push({
-                    building: row.querySelector('.row-building').value,
-                    nvr: row.querySelector('.row-nvr').value.trim(),
-                    cameraNo: row.querySelector('.row-cam-no').value.trim(),
-                    cameraName: row.querySelector('.row-cam-name').value.trim(),
-                    issueType: row.querySelector('.row-issue-type').value,
-                    issueNote: row.querySelector('.row-issue-note').value.trim(),
-                    result: ''
-                });
-            });
-
-            const newTicket = {
-                id: document.getElementById('form-id').value.trim(),
-                date: document.getElementById('form-date').value,
-                method: document.getElementById('form-method').value,
-                urgency: document.getElementById('form-urgency').value,
-                inspector: document.getElementById('form-inspector').value.trim(),
-                contact: document.getElementById('form-contact').value.trim(),
-                note: document.getElementById('form-note').value.trim(),
-                status: 'pending',
-                items: items,
-                repairDate: '',
-                vendor: '',
-                warranty: '保固內',
-                engineerName: '',
-                engineerSigData: '',
-                acceptanceStatus: '',
-                acceptanceDate: '',
-                acceptanceNote: '',
-                acceptor: '',
-                rejectReason: ''
-            };
+            const id = document.getElementById('acc-ticket-id').value;
+            const decision = document.querySelector('input[name="acc-decision"]:checked').value;
+            let updates = {};
+            if (decision === 'pass') {
+                const accDate = document.getElementById('acc-date').value;
+                const acceptor = document.getElementById('acc-acceptor').value.trim();
+                if (!accDate || !acceptor) {
+                    showToast('請填寫驗收日期與驗收人姓名', 'error');
+                    return;
+                }
+                updates = {
+                    status: 'completed',
+                    acceptanceStatus: '正常',
+                    acceptanceDate: accDate,
+                    acceptor: acceptor,
+                    acceptanceNote: document.getElementById('acc-note').value.trim(),
+                    rejectReason: ''
+                };
+            } else {
+                const reason = document.getElementById('acc-reject-reason').value.trim();
+                if (!reason) {
+                    showToast('請填寫退回原因說明', 'error');
+                    return;
+                }
+                updates = { status: 'pending', rejectReason: reason, acceptanceStatus: '' };
+            }
 
             try {
                 setCloudStatus('syncing');
-                await window.firebaseAPI.saveTicket(newTicket);
+                await window.firebaseAPI.updateTicket(id, updates);
                 setCloudStatus('connected');
-                lastSubmittedId = newTicket.id;
-
-                document.getElementById('last-submitted-id').textContent = newTicket.id;
-                document.getElementById('post-submit-banner').classList.remove('hidden');
-                showToast(`通報單 ${newTicket.id} 已同步儲存至雲端！`, 'success');
-
-                document.getElementById('form-id').value = generateTicketId();
-                document.getElementById('form-note').value = '';
-                const tbody = document.getElementById('detail-rows-body');
-                tbody.innerHTML = '';
-                addDetailRow();
+                closeAcceptanceModal();
+                showToast(decision === 'pass' ? `單號 ${id} 已驗收結案！` : `單號 ${id} 已退回待維修`, decision === 'pass' ? 'success' : 'info');
             } catch (err) {
                 console.error(err);
-                showToast('儲存至 Firebase 失敗，請檢查網路或權限規則', 'error');
+                showToast('更新至 Firebase 失敗', 'error');
             }
         });
 
-        // ---------- 刪除確認 Modal ----------
+        // ---------- 刪除 / 退回 / 編輯 Modal ----------
         function openDeleteModal(id) {
             pendingDeleteId = id;
             document.getElementById('delete-target-id').textContent = id;
             document.getElementById('delete-modal').classList.remove('hidden');
         }
-
         function closeDeleteModal() {
             pendingDeleteId = null;
             document.getElementById('delete-modal').classList.add('hidden');
         }
-
-        function confirmDeleteTicket() {
+        async function confirmDeleteTicket() {
             if (!pendingDeleteId) return;
-            tickets = tickets.filter(t => t.id !== pendingDeleteId);
-            saveTickets();
-            closeDeleteModal();
-            renderTicketList();
-            showToast('通報單已刪除', 'info');
+            try {
+                setCloudStatus('syncing');
+                await window.firebaseAPI.deleteTicket(pendingDeleteId);
+                setCloudStatus('connected');
+                closeDeleteModal();
+                showToast('通報單已從雲端刪除', 'info');
+            } catch (err) {
+                console.error(err);
+                showToast('刪除失敗，請檢查網路或權限', 'error');
+            }
         }
 
-        // ---------- 退回上一關 Modal ----------
         function openRevertModal(id, targetStatus) {
-            const ticket = tickets.find(t => t.id === id);
-            if (!ticket) return;
             pendingRevert = { id, targetStatus };
             const titleEl = document.getElementById('revert-modal-title');
             const descEl = document.getElementById('revert-modal-desc');
@@ -1504,25 +1469,25 @@
             }
             document.getElementById('revert-modal').classList.remove('hidden');
         }
-
         function closeRevertModal() {
             pendingRevert = { id: null, targetStatus: '' };
             document.getElementById('revert-modal').classList.add('hidden');
         }
-
-        function confirmRevertTicket() {
+        async function confirmRevertTicket() {
             const { id, targetStatus } = pendingRevert;
-            const ticket = tickets.find(t => t.id === id);
-            if (!ticket || !targetStatus) return;
-            ticket.status = targetStatus;
-            saveTickets();
-            closeRevertModal();
-            renderTicketList();
-            const label = targetStatus === 'pending' ? '待維修' : '待驗收';
-            showToast(`單號 ${id} 已退回「${label}」！`, 'info');
+            if (!id || !targetStatus) return;
+            try {
+                setCloudStatus('syncing');
+                await window.firebaseAPI.updateTicket(id, { status: targetStatus });
+                setCloudStatus('connected');
+                closeRevertModal();
+                showToast(`單號 ${id} 已退回「${targetStatus === 'pending' ? '待維修' : '待驗收'}」！`, 'info');
+            } catch (err) {
+                console.error(err);
+                showToast('退回失敗，請檢查網路或權限', 'error');
+            }
         }
 
-        // ---------- 編輯通報／維修內容 Modal ----------
         function createEditItemRowHtml(item, idx) {
             const bOpts = BUILDINGS.map(b => `<option value="${b}" ${item.building === b ? 'selected' : ''}>${b}</option>`).join('');
             const iOpts = ISSUE_TYPES.map(i => `<option value="${i}" ${item.issueType === i ? 'selected' : ''}>${i}</option>`).join('');
@@ -1544,8 +1509,7 @@
                         <input type="text" class="edit-eng-note px-2 py-1.5 border border-slate-300 rounded-md bg-white outline-none" value="${(item.engineerNote || '').replace(/"/g, '&quot;')}" placeholder="工程師備註">
                     </div>
                     <input type="hidden" class="edit-result" value="${(item.result || '').replace(/"/g, '&quot;')}">
-                </div>
-            `;
+                </div>`;
         }
 
         function openEditTicketModal(id) {
@@ -1560,16 +1524,13 @@
             document.getElementById('edit-contact').value = ticket.contact || '';
             document.getElementById('edit-note').value = ticket.note || '';
             document.getElementById('edit-repair-note').value = ticket.repairNote || '';
-
-            const container = document.getElementById('edit-items-container');
-            container.innerHTML = ticket.items.map((item, idx) => createEditItemRowHtml(item, idx)).join('');
+            document.getElementById('edit-items-container').innerHTML = (ticket.items || []).map((item, idx) => createEditItemRowHtml(item, idx)).join('');
             document.getElementById('edit-ticket-modal').classList.remove('hidden');
         }
 
         function addEditDetailRow() {
             const container = document.getElementById('edit-items-container');
-            const idx = container.children.length;
-            container.insertAdjacentHTML('beforeend', createEditItemRowHtml({ building: '仁發樓', nvr: '', cameraNo: '', cameraName: '', issueType: '離線/橘燈', issueNote: '', engineerNote: '', result: '' }, idx));
+            container.insertAdjacentHTML('beforeend', createEditItemRowHtml({ building: '仁發樓', nvr: '', cameraNo: '', cameraName: '', issueType: '離線/橘燈', issueNote: '', engineerNote: '', result: '' }, container.children.length));
         }
 
         function removeEditDetailRow(btn) {
@@ -1588,9 +1549,6 @@
         document.getElementById('edit-ticket-form').addEventListener('submit', async function(e) {
             e.preventDefault();
             const id = document.getElementById('edit-ticket-id').value;
-            const ticket = tickets.find(t => t.id === id);
-            if (!ticket) return;
-
             const newItems = [];
             document.querySelectorAll('#edit-items-container .edit-item-row').forEach(row => {
                 newItems.push({
@@ -1634,34 +1592,16 @@
             if (!select) return;
             const currentVal = select.value;
             select.innerHTML = tickets.map(t => `<option value="${t.id}">${t.id} (${t.date})</option>`).join('');
-            if (currentVal && tickets.some(t => t.id === currentVal)) {
-                select.value = currentVal;
-            }
-        }
-
-        async function confirmDeleteTicket() {
-            if (!pendingDeleteId) return;
-            const targetId = pendingDeleteId;
-            try {
-                setCloudStatus('syncing');
-                await window.firebaseAPI.deleteTicket(targetId);
-                setCloudStatus('connected');
-                closeDeleteModal();
-                showToast('通報單已從雲端刪除', 'info');
-            } catch (err) {
-                console.error(err);
-                showToast('刪除失敗，請檢查網路或權限', 'error');
-            }
+            if (currentVal && tickets.some(t => t.id === currentVal)) select.value = currentVal;
         }
 
         function buildSingleSlipHtml(ticket, slipTitle, headerColor, footerNote) {
-            const maxRows = Math.max(6, ticket.items.length);
+            const maxRows = Math.max(6, (ticket.items || []).length);
             let rowsHtml = '';
             for (let i = 0; i < maxRows; i++) {
-                const item = ticket.items[i];
+                const item = (ticket.items || [])[i];
                 if (item) {
                     const issueText = item.issueNote ? `${item.issueType} (${item.issueNote})` : item.issueType;
-                    const resultWithNote = [item.result || '', item.engineerNote ? `(${item.engineerNote})` : ''].filter(Boolean).join(' ');
                     rowsHtml += `
                         <tr style="height: 24px;">
                             <td style="text-align:center;">${i + 1}</td>
@@ -1671,18 +1611,11 @@
                             <td>${item.cameraName}</td>
                             <td>${issueText}</td>
                             <td style="text-align:left; font-size:9.5px;"><b>${item.result || ''}</b>${item.engineerNote ? ` ${item.engineerNote}` : ''}</td>
-                        </tr>
-                    `;
+                        </tr>`;
                 } else {
-                    rowsHtml += `
-                        <tr style="height: 24px;">
-                            <td style="text-align:center; color:#94a3b8;">${i + 1}</td>
-                            <td></td><td></td><td></td><td></td><td></td><td></td>
-                        </tr>
-                    `;
+                    rowsHtml += `<tr style="height: 24px;"><td style="text-align:center; color:#94a3b8;">${i + 1}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
                 }
             }
-
             const sigDisplay = ticket.engineerSigData
                 ? `<img src="${ticket.engineerSigData}" style="max-height:24px; vertical-align:middle;" /> ${ticket.engineerName ? `<span style="margin-left:4px;">${ticket.engineerName}</span>` : ''}`
                 : (ticket.engineerName || '');
@@ -1692,15 +1625,9 @@
                     <div>
                         <table class="slip-table">
                             <tr>
-                                <td style="width:22%; background:${headerColor}; color:white; font-weight:bold; text-align:center; font-size:11px; padding:6px 4px;">
-                                    ${slipTitle}
-                                </td>
-                                <td style="width:53%; background:${headerColor}; color:white; font-weight:bold; text-align:center; font-size:14px; letter-spacing:1px; padding:6px 4px;">
-                                    美和科技大學 監視系統（NVR）異常維修通報單
-                                </td>
-                                <td style="width:25%; background:${headerColor}; color:white; font-size:10.5px; text-align:right; padding:6px 8px;">
-                                    單號：<span style="font-family:monospace; font-weight:bold;">${ticket.id}</span>
-                                </td>
+                                <td style="width:22%; background:${headerColor}; color:white; font-weight:bold; text-align:center; font-size:11px; padding:6px 4px;">${slipTitle}</td>
+                                <td style="width:53%; background:${headerColor}; color:white; font-weight:bold; text-align:center; font-size:14px; letter-spacing:1px; padding:6px 4px;">美和科技大學 監視系統（NVR）異常維修通報單</td>
+                                <td style="width:25%; background:${headerColor}; color:white; font-size:10.5px; text-align:right; padding:6px 8px;">單號：<span style="font-family:monospace; font-weight:bold;">${ticket.id}</span></td>
                             </tr>
                         </table>
                         <table class="slip-table" style="border-top:none;">
@@ -1714,18 +1641,11 @@
                         <table class="slip-table" style="border-top:none; margin-top:4px;">
                             <thead>
                                 <tr>
-                                    <th style="width:6%;">項次</th>
-                                    <th style="width:14%;">棟別</th>
-                                    <th style="width:11%;">NVR 主機</th>
-                                    <th style="width:10%;">設備編號</th>
-                                    <th style="width:18%;">設備名稱 / 地點</th>
-                                    <th style="width:24%;">異常狀況說明</th>
-                                    <th style="width:17%;">處理結果 / 備註</th>
+                                    <th style="width:6%;">項次</th><th style="width:14%;">棟別</th><th style="width:11%;">NVR 主機</th>
+                                    <th style="width:10%;">設備編號</th><th style="width:18%;">設備名稱 / 地點</th><th style="width:24%;">異常狀況說明</th><th style="width:17%;">處理結果 / 備註</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                ${rowsHtml}
-                            </tbody>
+                            <tbody>${rowsHtml}</tbody>
                         </table>
                         <table class="slip-table" style="border-top:none;">
                             <tr>
@@ -1750,7 +1670,7 @@
                                 <td style="padding:0;">
                                     <table style="width:100%; border-collapse:collapse;">
                                         <tr>
-                                            <td style="width:22%; border:none; border-right:1px solid #334155; padding:4px 6px;">${ticket.repairDate || '　　年　月　日'}</td>
+                                            <td style="width:22%; border:none; border-right:1px solid #334155; padding:4px 6px;">${ticket.repairDate || '  年 月 日'}</td>
                                             <td style="width:30%; border:none; border-right:1px solid #334155; padding:4px 6px;">廠商：${ticket.vendor || ''}</td>
                                             <td style="width:24%; border:none; border-right:1px solid #334155; padding:4px 6px;">保固：${ticket.status !== 'pending' ? ticket.warranty : '□保固內 □過保報價'}</td>
                                             <td style="width:24%; border:none; padding:4px 6px;">工程師：${sigDisplay}</td>
@@ -1760,11 +1680,8 @@
                             </tr>
                         </table>
                     </div>
-                    <div style="font-size:10px; color:#475569; margin-top:4px; line-height:1.4;">
-                        ${footerNote}
-                    </div>
-                </div>
-            `;
+                    <div style="font-size:10px; color:#475569; margin-top:4px; line-height:1.4;">${footerNote}</div>
+                </div>`;
         }
 
         function renderPrintPreview() {
@@ -1775,31 +1692,11 @@
                 area.innerHTML = `<div class="p-12 text-center text-slate-400">請先建立或選擇一筆維修通報單</div>`;
                 return;
             }
-
-            const slip1 = buildSingleSlipHtml(
-                ticket,
-                '【第一聯：單位留存聯】',
-                '#2C3E50',
-                '※ 本聯由本校巡檢／承辦單位留存歸檔，俾利後續追蹤修繕進度與請款驗收。'
-            );
-
-            const slip2 = buildSingleSlipHtml(
-                ticket,
-                '【第二聯：廠商執聯】',
-                '#3B5360',
-                '※ 本聯交付維護廠商憑以派工修繕，完工後請工程師填妥處理日期、結果及簽名，並交回本校總務處確認。'
-            );
-
-            area.innerHTML = `
-                ${slip1}
-                <div class="cut-line">
-                    <span>✂ 請 沿 虛 線 裁 切 ✂</span>
-                </div>
-                ${slip2}
-            `;
+            const slip1 = buildSingleSlipHtml(ticket, '【第一聯：單位留存聯】', '#2C3E50', '※ 本聯由本校巡檢／承辦單位留存歸檔，俾利後續追蹤修繕進度與請款驗收。');
+            const slip2 = buildSingleSlipHtml(ticket, '【第二聯：廠商執聯】', '#3B5360', '※ 本聯交付維護廠商憑以派工修繕，完工後請工程師填妥處理日期、結果及簽名，並交回本校總務處確認。');
+            area.innerHTML = `${slip1}<div class="cut-line"><span>✂ 請 沿 虛 線 裁 切 ✂</span></div>${slip2}`;
         }
 
-        // 初始化
         window.addEventListener('DOMContentLoaded', () => {
             initCreateForm();
             updateStats();
